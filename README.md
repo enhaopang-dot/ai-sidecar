@@ -143,6 +143,8 @@ python -m http.server 8080
 
 键盘 ← → ↑ ↓、翻页键、空格都能翻页。
 
+在线看：https://enhaopang-dot.github.io/ai-sidecar/deck/
+
 ### 用法二：把教练装进你的 Agent（约 3 分钟）
 
 1. 打开 `coach/coach-prompt.md`，复制「复制即用版」整段
