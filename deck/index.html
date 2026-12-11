@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 小白外挂大脑 · 一套方法，多个 Agent</title>
+<style>
+  :root{
+    --paper:#F6F1E7;
+    --paper-2:#EFE8DA;
+    --card:#FFFDF8;
+    --ink:#181613;
+    --ink-2:#3A3630;
+    --muted:#6F685D;
+    --line:#DCD2C2;
+    --line-2:#EAE3D6;
+    --orange:#D9480F;
+    --orange-soft:#FDEBDD;
+    --orange-deep:#B43C0B;
+    --teal:#1B6B5A;
+    --teal-soft:#E8F3EE;
+    --red:#C92A2A;
+    --red-soft:#FCEBEA;
+    --shadow:0 18px 50px rgba(24,22,19,.12);
+    --shadow-soft:0 8px 24px rgba(24,22,19,.08);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:16.8px;
+    line-height:1.6;
+  }
+  ::selection{background:var(--orange-soft);color:var(--orange-deep);}
+  .serif{font-family:"Songti SC","STSong","SimSun",serif;}
+
+  /* ---------- top bar & dots ---------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:60;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px clamp(18px,4vw,48px);
+    background:rgba(21,19,17,.88);
+    color:#F6F1E7;backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(255,255,255,.08);
+    font-size:13.4px;letter-spacing:.02em;
+  }
+  .topbar .brand{display:flex;align-items:center;gap:10px;}
+  .topbar .mark{
+    width:18px;height:18px;border:1px solid rgba(246,241,231,.45);
+    border-radius:5px;display:grid;place-items:center;
+    font-size:10.1px;font-weight:800;color:#F6F1E7;
+  }
+  .topbar .meta{color:rgba(246,241,231,.55);}
+  .topbar .counter{font-variant-numeric:tabular-nums;color:#F6F1E7;}
+  .dots{
+    position:fixed;right:16px;top:50%;transform:translateY(-50%);
+    z-index:60;display:flex;flex-direction:column;gap:9px;
+  }
+  .dots button{
+    width:8px;height:8px;padding:0;border-radius:50%;
+    border:1px solid var(--muted);background:transparent;cursor:pointer;
+    transition:transform .2s ease,background .2s ease,border-color .2s ease;
+  }
+  .dots button.active{background:var(--orange);border-color:var(--orange);transform:scale(1.35);}
+
+  /* ---------- slide base ---------- */
+  .slide{
+    min-height:100vh;
+    padding:clamp(64px,8vh,100px) clamp(28px,6vw,96px) clamp(48px,6vh,80px);
+    display:flex;flex-direction:column;justify-content:center;
+    position:relative;
+    border-bottom:1px solid var(--line);
+  }
+  .slide-inner{width:100%;max-width:1380px;margin:0 auto;}
+  .slide.dark{
+    background:#151311;color:#F6F1E7;border-bottom-color:rgba(255,255,255,.08);
+  }
+  .slide.dark .muted{color:rgba(246,241,231,.6);}
+  .eyebrow{
+    margin:0 0 10px;font-size:12.3px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--orange);font-weight:700;
+  }
+  .slide.dark .eyebrow{color:#F08C4A;}
+  .h2{
+    font-size:clamp(31.4px,4.0vw,53.8px);line-height:1.08;
+    letter-spacing:-.035em;margin:0 0 14px;font-weight:900;
+  }
+  .lede{font-size:clamp(16.8px,1.5vw,20.2px);color:var(--muted);max-width:760px;margin:0;}
+  .slide.dark .lede{color:rgba(246,241,231,.7);}
+
+  /* ---------- hero ---------- */
+  .hero{justify-content:space-between;padding-top:clamp(90px,12vh,130px);}
+  .hero-grid{
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);
+    gap:clamp(30px,6vw,90px);align-items:center;
+  }
+  .hero .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.3px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(246,241,231,.62);margin:0 0 22px;
+  }
+  .hero .kicker i{
+    display:block;width:22px;height:1px;background:#F08C4A;
+  }
+  .hero h1{
+    font-size:clamp(71.7px,10.1vw,147.8px);line-height:.94;
+    letter-spacing:-.06em;margin:0;font-weight:900;
+    color:#F6F1E7;
+  }
+  .hero h1 span{color:#F08C4A;}
+  .hero .mission{
+    display:inline-block;margin:22px 0 0;padding:6px 12px;
+    border:1px solid rgba(240,140,74,.35);border-radius:999px;
+    font-size:12.3px;letter-spacing:.08em;color:#F08C4A;
+  }
+  .hero .thesis{
+    font-size:clamp(24.6px,2.9vw,38.1px);line-height:1.35;
+    color:#F6F1E7;margin:24px 0 14px;font-weight:400;
+  }
+  .hero .thesis em{font-style:normal;color:#F08C4A;}
+  .hero .lede{color:rgba(246,241,231,.66);max-width:620px;}
+  .hero .hint{
+    margin-top:26px;font-size:12.3px;letter-spacing:.08em;
+    color:rgba(246,241,231,.4);
+  }
+  .hero .hint b{color:#F08C4A;font-weight:700;}
+
+  .hero-visual{display:flex;flex-direction:column;align-items:stretch;gap:0;}
+  .char-card{
+    display:flex;align-items:center;gap:14px;
+    padding:16px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04);
+  }
+  .char-card.user-card{background:#F6F1E7;border-color:#F6F1E7;color:#181613;}
+  .char-avatar{
+    width:46px;height:46px;border-radius:50%;flex:0 0 auto;
+    display:grid;place-items:center;background:#E6DCCB;color:#181613;
+  }
+  .char-avatar svg{width:24px;height:24px;}
+  .char-avatar.brain{
+    background:#221F1B;border:1px solid #F08C4A;color:#F08C4A;
+    box-shadow:0 0 0 6px rgba(240,140,74,.12);
+    font-size:14.6px;font-weight:900;letter-spacing:.02em;
+  }
+  .char-card b{display:block;font-size:16.8px;letter-spacing:.01em;}
+  .char-card span{display:block;font-size:12.3px;color:var(--muted);margin-top:2px;}
+  .char-card.user-card span{color:#6F685D;}
+  .char-card.brain-card span{color:rgba(246,241,231,.55);}
+  .char-link{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 0 12px 22px;color:rgba(246,241,231,.5);
+    font-size:12.3px;letter-spacing:.08em;
+  }
+  .char-link .line{
+    width:1px;height:26px;background:linear-gradient(#F08C4A,rgba(240,140,74,.1));
+    margin-left:0;
+  }
+  .char-link .arrow{color:#F08C4A;font-size:15.7px;}
+
+  .hero-meta{
+    display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+    padding-top:32px;border-top:1px solid rgba(255,255,255,.1);
+    font-size:12.3px;color:rgba(246,241,231,.45);letter-spacing:.04em;
+  }
+
+  /* ---------- stats ---------- */
+  .stat-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:24px 22px;box-shadow:var(--shadow-soft);
+  }
+  .stat .num{
+    font-size:clamp(44.8px,5.2vw,71.7px);line-height:1;font-weight:900;
+    letter-spacing:-.05em;color:var(--ink);margin-bottom:10px;
+  }
+  .stat .num em{font-style:normal;color:var(--orange);}
+  .stat .label{font-size:14.6px;color:var(--ink-2);line-height:1.55;}
+  .stat .src{display:block;margin-top:10px;font-size:11.2px;color:var(--muted);letter-spacing:.04em;}
+  .quote-line{
+    margin-top:34px;padding-left:18px;border-left:3px solid var(--orange);
+    font-size:clamp(19.0px,2.0vw,24.6px);line-height:1.5;color:var(--ink-2);max-width:860px;
+  }
+  /* ---------- first principles chain ---------- */
+  .chain{
+    display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;
+    gap:10px;align-items:stretch;margin-top:28px;
+  }
+  .chain-item{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;box-shadow:var(--shadow-soft);
+  }
+  .chain-num{
+    display:inline-block;font-size:10.6px;letter-spacing:.12em;
+    color:var(--orange-deep);font-weight:800;margin-bottom:8px;
+  }
+  .chain-item h3{font-size:17px;margin:0 0 6px;letter-spacing:-.01em;}
+  .chain-item p{font-size:13px;color:var(--muted);line-height:1.6;margin:0;}
+  .chain-arrow{
+    display:grid;place-items:center;color:var(--orange);
+    font-size:20px;font-weight:700;
+  }
+  .evidence-strip{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+    margin-top:18px;padding-top:18px;border-top:1px dashed var(--line);
+  }
+  .evidence-strip div{display:flex;flex-direction:column;gap:3px;}
+  .evidence-strip b{font-size:15px;color:var(--ink);}
+  .evidence-strip span{font-size:12px;color:var(--muted);line-height:1.5;}
+  @media (max-width:1100px){
+    .chain{grid-template-columns:1fr 1fr;gap:12px;}
+    .chain-arrow{display:none;}
+  }
+  @media (max-width:720px){
+    .chain{grid-template-columns:1fr;}
+    .evidence-strip{grid-template-columns:1fr;}
+  }
+
+  /* ---------- concept ---------- */
+  .concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px;}
+  .concept-card{
+    border:1px solid var(--line);border-radius:18px;padding:26px 24px;
+    background:var(--card);box-shadow:var(--shadow-soft);
+  }
+  .concept-card .tag{
+    display:inline-flex;align-items:center;gap:8px;font-size:11.2px;
+    letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+    color:var(--muted);margin-bottom:14px;
+  }
+  .concept-card .tag i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:block;}
+  .concept-card.nav{border-color:#E9C4AE;background:#FFF7F0;}
+  .concept-card.nav .tag{color:var(--orange-deep);}
+  .concept-card.nav .tag i{background:var(--orange);}
+  .concept-card h3{font-size:24.6px;margin:0 0 10px;letter-spacing:-.02em;}
+  .concept-card p{font-size:15.1px;color:var(--muted);margin:0 0 14px;line-height:1.6;}
+  .concept-card ul{margin:0;padding:0;list-style:none;}
+  .concept-card li{
+    display:flex;gap:9px;align-items:flex-start;font-size:14.6px;color:var(--ink-2);
+    padding:5px 0;border-top:1px dashed var(--line-2);
+  }
+  .concept-card li b{color:var(--orange-deep);font-weight:700;font-size:12.3px;letter-spacing:.06em;padding-top:2px;}
+  .loop{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    margin-top:26px;font-size:13.4px;color:var(--muted);
+  }
+  .loop span{
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;color:var(--ink-2);
+  }
+  .loop i{color:var(--orange);font-style:normal;font-weight:700;}
+
+  /* ---------- step slides ---------- */
+  .step-slide{justify-content:flex-start;}
+  .step-head{display:flex;align-items:flex-start;gap:clamp(14px,2vw,24px);margin-bottom:clamp(18px,2.6vh,28px);}
+  .step-num{
+    font-size:clamp(53.8px,6.7vw,85.1px);line-height:.85;font-weight:900;
+    letter-spacing:-.07em;color:var(--orange);flex:0 0 auto;
+  }
+  .step-head .eyebrow{margin-bottom:4px;}
+  .step-head h2{
+    font-size:clamp(26.9px,3.4vw,42.6px);line-height:1.12;letter-spacing:-.03em;
+    margin:0;font-weight:900;
+  }
+  .step-grid{
+    display:grid;grid-template-columns:minmax(320px,.92fr) minmax(420px,1.08fr);
+    gap:clamp(24px,4vw,56px);align-items:start;width:100%;
+  }
+  .dialogue{display:flex;flex-direction:column;gap:12px;}
+  .bubble{
+    max-width:94%;padding:12px 15px;border-radius:14px;
+    font-size:15.7px;line-height:1.62;position:relative;
+  }
+  .bubble .who{
+    display:block;font-size:10.6px;letter-spacing:.14em;text-transform:uppercase;
+    margin-bottom:4px;opacity:.55;font-weight:700;
+  }
+  .bubble.user{
+    background:var(--paper-2);color:var(--ink-2);
+    border-bottom-left-radius:4px;align-self:flex-start;
+  }
+  .bubble.brain{
+    background:#1F1D1A;color:#F6F1E7;
+    border-bottom-right-radius:4px;align-self:flex-end;
+  }
+  .prompt-card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    overflow:hidden;
+  }
+  .prompt-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 12px;border-bottom:1px solid var(--line-2);
+    font-size:11.8px;letter-spacing:.08em;color:var(--muted);
+  }
+  .copy-btn{
+    border:1px solid var(--line);background:#fff;border-radius:6px;
+    font-size:12.3px;padding:3px 9px;cursor:pointer;color:var(--ink-2);
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .copy-btn:hover{background:var(--orange-soft);border-color:#E9C4AE;}
+  .prompt-card pre{
+    margin:0;padding:12px 14px;background:#FBF7EF;
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    font-size:12.3px;line-height:1.68;white-space:pre-wrap;color:#3A3630;
+  }
+  .note-box{border-radius:10px;padding:10px 13px;font-size:13.4px;line-height:1.6;}
+  .note-box b{
+    display:block;font-size:10.6px;letter-spacing:.14em;text-transform:uppercase;
+    margin-bottom:3px;opacity:.62;font-weight:800;
+  }
+  .note-box.success{background:var(--teal-soft);color:#174B40;border:1px solid #CBE3D8;}
+  .note-box.trouble{background:var(--red-soft);color:#782323;border:1px solid #F2C9C6;}
+
+  /* ---------- mock UI ---------- */
+  .mock-wrap{position:relative;}
+  .mock-window{
+    background:#fff;border:1px solid #E5E0D6;border-radius:14px;
+    box-shadow:var(--shadow);overflow:hidden;position:relative;
+    color:#24211D;font-size:13.4px;
+  }
+  .mock-bar{
+    height:30px;background:#F4F1EA;display:flex;align-items:center;gap:5px;
+    padding:0 10px;border-bottom:1px solid #E5E0D6;
+  }
+  .mock-bar .dot{width:7px;height:7px;border-radius:50%;background:#D6CFC2;}
+  .mock-bar .mock-title{margin-left:8px;font-size:11.2px;color:#8B8375;}
+  .mock-body{display:flex;min-height:430px;}
+  .mock-side{
+    width:112px;background:#FAF8F3;border-right:1px solid #EEE9DF;
+    padding:10px 8px;flex:0 0 auto;
+  }
+  .mock-brand{font-size:12.3px;font-weight:800;color:#C2410C;margin-bottom:12px;}
+  .mock-nav{
+    font-size:11.2px;color:#7A7264;padding:5px 7px;border-radius:5px;margin-bottom:2px;
+  }
+  .mock-nav.active{background:#FDEBDD;color:#B43C0B;font-weight:700;}
+  .mock-main{flex:1;padding:12px;position:relative;display:flex;flex-direction:column;min-width:0;}
+  .mock-main-title{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:11.2px;color:#8B8375;margin-bottom:8px;
+  }
+  .msg{max-width:90%;padding:7px 9px;border-radius:9px;font-size:11.8px;line-height:1.55;margin-bottom:7px;}
+  .msg.user{background:#F1E9DC;color:#3A3630;margin-left:auto;}
+  .msg.ai{background:#1F1D1A;color:#F6F1E7;}
+  .metric-table{width:100%;border-collapse:collapse;font-size:11.2px;margin:6px 0 8px;}
+  .metric-table th{text-align:left;color:#8B8375;font-weight:500;border-bottom:1px solid #EEE9DF;padding:4px 3px;}
+  .metric-table td{padding:4px 3px;border-bottom:1px solid #F4F1EA;}
+  .metric-table .up{color:#1B6B5A;}
+  .metric-table .down{color:#C92A2A;}
+  .anomaly{
+    background:#FCEBEA;border:1px solid #F2C9C6;color:#782323;
+    font-size:10.6px;line-height:1.5;border-radius:6px;padding:6px 7px;
+  }
+  .composer{
+    margin-top:auto;display:flex;align-items:center;gap:6px;
+    border:1px solid #E5E0D6;border-radius:9px;padding:7px 8px;background:#fff;
+  }
+  .composer span{flex:1;font-size:11.2px;color:#A39A8A;}
+  .composer b{background:#D9480F;color:#fff;font-size:11.2px;padding:4px 9px;border-radius:5px;font-weight:700;}
+  .mock-btn{
+    border:0;border-radius:6px;background:#D9480F;color:#fff;
+    font-size:10.6px;padding:5px 9px;font-weight:700;cursor:default;
+  }
+  .mock-btn.ghost{background:#fff;color:#7A7264;border:1px solid #E5E0D6;font-weight:500;}
+  .skill-drawer{
+    position:absolute;right:10px;top:38px;width:158px;background:#fff;
+    border:1px solid #E5E0D6;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.14);
+    padding:9px;z-index:3;
+  }
+  .skill-drawer .drawer-title{font-size:10.1px;color:#8B8375;margin-bottom:6px;letter-spacing:.08em;}
+  .skill-item{
+    border:1px solid #EEE9DF;border-radius:8px;padding:8px;background:#FBF7EF;
+  }
+  .skill-item h4{margin:0;font-size:11.8px;color:#24211D;}
+  .skill-item p{margin:3px 0 0;font-size:10.1px;color:#8B8375;line-height:1.45;}
+  .skill-item .ok{display:inline-block;margin-top:6px;font-size:9.5px;color:#1B6B5A;background:#E8F3EE;border-radius:4px;padding:1px 5px;}
+  .connector-modal{
+    position:absolute;inset:12px;background:#fff;border:1px solid #E5E0D6;
+    border-radius:10px;padding:11px;box-shadow:0 12px 30px rgba(0,0,0,.12);
+    z-index:3;display:flex;flex-direction:column;gap:8px;
+  }
+  .connector-modal h3{font-size:13.4px;margin:0 0 2px;}
+  .connector-modal .sub{font-size:10.1px;color:#8B8375;margin:0 0 4px;}
+  .connector-card{
+    display:flex;align-items:center;gap:8px;border:1px solid #EEE9DF;
+    border-radius:8px;padding:8px;background:#FCFAF5;
+  }
+  .connector-icon{
+    width:28px;height:28px;border-radius:7px;background:#FDEBDD;color:#B43C0B;
+    display:grid;place-items:center;font-size:10.1px;font-weight:800;flex:0 0 auto;
+  }
+  .connector-card h4{font-size:11.8px;margin:0;}
+  .connector-card p{font-size:9.9px;color:#8B8375;margin:2px 0 0;}
+  .auth-btn{
+    margin-left:auto;background:#D9480F;color:#fff;border:0;border-radius:5px;
+    font-size:10.1px;padding:4px 8px;font-weight:700;cursor:default;
+  }
+  .toast{
+    background:#E8F3EE;color:#1B4D41;border:1px solid #CBE3D8;
+    font-size:10.3px;padding:5px 7px;border-radius:6px;
+  }
+  .schedule{border:1px solid #EEE9DF;border-radius:9px;padding:10px;background:#FCFAF5;}
+  .field{
+    display:flex;justify-content:space-between;gap:10px;font-size:11.2px;
+    padding:6px 0;border-bottom:1px dashed #EEE9DF;
+  }
+  .field:last-child{border-bottom:0;}
+  .field b{font-weight:600;color:#24211D;}
+  .field span{color:#6F685D;text-align:right;}
+  .create-btn{
+    width:100%;background:#D9480F;color:#fff;border:0;border-radius:6px;
+    padding:7px;font-size:11.2px;font-weight:700;margin-top:9px;cursor:default;
+  }
+  .task-row{
+    display:flex;align-items:center;gap:8px;border:1px solid #EEE9DF;
+    border-radius:8px;padding:8px;margin-top:10px;font-size:10.4px;background:#fff;
+  }
+  .task-row b{font-size:11.0px;}
+  .task-row .status{
+    margin-left:auto;background:#E8F3EE;color:#1B6B5A;padding:2px 6px;
+    border-radius:4px;font-size:9.5px;white-space:nowrap;
+  }
+  .target{position:relative;outline:2px dashed var(--red);outline-offset:4px;border-radius:8px;}
+  .target .badge{
+    position:absolute;top:-10px;left:-10px;width:20px;height:20px;
+    border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;
+    font-size:11.2px;font-weight:800;z-index:5;box-shadow:0 2px 6px rgba(201,42,42,.35);
+  }
+  .target .target-label{
+    position:absolute;right:0;top:-24px;font-size:10.6px;color:var(--red);
+    background:#fff;padding:1px 6px;border:1px solid var(--red);border-radius:4px;
+    white-space:nowrap;z-index:5;
+  }
+  .mock-note{
+    margin:9px 2px 0;font-size:10.6px;color:var(--muted);letter-spacing:.03em;
+  }
+
+  /* ---------- script table ---------- */
+  .script-table{width:100%;border-collapse:collapse;margin-top:26px;font-size:14.6px;}
+  .script-table th{
+    text-align:left;font-size:11.2px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);
+  }
+  .script-table td{padding:11px 12px;border-bottom:1px solid var(--line-2);vertical-align:top;line-height:1.55;}
+  .script-table tr:nth-child(even) td{background:rgba(255,253,248,.55);}
+  .script-table .time{font-variant-numeric:tabular-nums;color:var(--orange-deep);font-weight:700;white-space:nowrap;}
+  .script-table .who-cell{font-size:12.3px;color:var(--muted);}
+  .script-note{margin-top:14px;font-size:13.4px;color:var(--muted);}
+
+  /* ---------- suggestions ---------- */
+  .suggest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px;}
+  .suggest{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:24px 22px;box-shadow:var(--shadow-soft);display:flex;flex-direction:column;
+  }
+  .suggest .layer{
+    display:inline-flex;align-items:center;gap:8px;font-size:10.6px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--orange-deep);font-weight:800;margin-bottom:12px;
+  }
+  .suggest .layer i{
+    width:20px;height:20px;border-radius:50%;background:var(--orange-soft);
+    display:grid;place-items:center;font-size:10.1px;color:var(--orange-deep);font-style:normal;
+  }
+  .suggest h3{font-size:21.3px;margin:0 0 8px;letter-spacing:-.02em;}
+  .suggest p{font-size:14px;color:var(--muted);line-height:1.65;margin:0 0 14px;}
+  .suggest .kpi{
+    margin-top:auto;padding-top:12px;border-top:1px dashed var(--line-2);
+    font-size:11.8px;color:var(--ink-2);
+  }
+  .suggest .kpi b{color:var(--orange-deep);font-weight:700;}
+  .closing-line{
+    margin-top:34px;font-size:clamp(19.0px,2.2vw,26.9px);line-height:1.5;
+    color:var(--ink-2);max-width:900px;
+  }
+  .closing-line em{font-style:normal;color:var(--orange);font-weight:700;}
+
+  /* ---------- boundaries ---------- */
+  .bound-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px;}
+  .bound{
+    border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px;
+    background:rgba(255,255,255,.03);
+  }
+  .bound .icon{
+    width:34px;height:34px;border-radius:9px;background:rgba(240,140,74,.14);
+    color:#F08C4A;display:grid;place-items:center;margin-bottom:12px;font-size:16.8px;
+  }
+  .bound h3{font-size:17.9px;margin:0 0 6px;color:#F6F1E7;}
+  .bound p{font-size:13.4px;color:rgba(246,241,231,.6);line-height:1.6;margin:0;}
+  /* ---------- brain sources & evolution ---------- */
+  .source-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px;
+  }
+  .source{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px;box-shadow:var(--shadow-soft);
+  }
+  .source-tag{
+    display:inline-block;font-size:10.6px;letter-spacing:.12em;
+    color:var(--orange-deep);font-weight:800;margin-bottom:10px;
+  }
+  .source h3{font-size:18px;margin:0 0 8px;letter-spacing:-.01em;}
+  .source p{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0;}
+  .evolve{
+    margin-top:24px;border:1px solid #E9C4AE;border-radius:16px;
+    padding:20px 22px;background:#FFF7F0;
+  }
+  .evolve-title{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--orange-deep);font-weight:800;margin-bottom:10px;
+  }
+  .evolve-flow{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    font-size:13.5px;color:var(--ink-2);
+  }
+  .evolve-flow span{
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;
+  }
+  .evolve-flow i{color:var(--orange);font-style:normal;font-weight:700;}
+  .evolve-note{font-size:12.3px;color:var(--muted);line-height:1.6;margin:12px 0 0;}
+  .auto-strip{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    margin-top:16px;padding:14px 16px;border:1px solid #E9C4AE;
+    border-radius:12px;background:#FFF7F0;
+  }
+  .auto-label{
+    font-size:10.6px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--orange-deep);font-weight:800;margin-right:4px;
+  }
+  .auto-strip span:not(.auto-label){
+    font-size:12px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:6px 11px;background:#fff;
+  }
+  .auto-strip b{color:var(--ink-2);font-weight:700;margin-right:4px;}
+  .ease-line{
+    margin-top:22px;font-size:14px;color:var(--ink-2);
+    padding-left:14px;border-left:3px solid var(--orange);
+    line-height:1.6;max-width:900px;
+  }
+  @media (max-width:1100px){
+    .source-grid{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:720px){
+    .source-grid{grid-template-columns:1fr;}
+  }
+  .end-mark{
+    margin-top:36px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+    padding-top:24px;border-top:1px solid rgba(255,255,255,.1);
+    font-size:12.3px;color:rgba(246,241,231,.45);letter-spacing:.04em;
+  }
+  .end-mark .big{font-size:16.8px;color:#F6F1E7;letter-spacing:.02em;}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1100px){
+    .hero-grid,.concept-grid,.step-grid{grid-template-columns:1fr;}
+    .hero-visual{margin-top:10px;}
+    .stat-grid,.suggest-grid,.bound-grid{grid-template-columns:1fr;}
+    .hero h1{font-size:clamp(62.7px,15.7vw,107.5px);}
+    .mock-body{min-height:400px;}
+  }
+  @media (max-width:720px){
+    body{font-size:15.7px;}
+    .slide{padding:64px 18px 48px;}
+    .topbar{padding:10px 14px;font-size:11.2px;}
+    .topbar .meta{display:none;}
+    .dots{right:8px;}
+    .step-grid{gap:18px;}
+    .step-num{font-size:44.8px;}
+    .bubble{max-width:100%;}
+    .mock-side{width:88px;}
+    .mock-body{min-height:380px;}
+    .script-table{font-size:12.3px;}
+    .script-table th,.script-table td{padding:8px 6px;}
+    .hero-meta{flex-direction:column;align-items:flex-start;}
+  }
+
+  /* ---------- real screenshots ---------- */
+  .shot-wrap{position:relative;}
+  .shot{
+    position:relative;border-radius:14px;overflow:hidden;
+    border:1px solid #E5E0D6;box-shadow:var(--shadow);background:#fff;
+  }
+  .shot img{display:block;width:100%;height:auto;}
+  .shot .box{
+    position:absolute;border:2px dashed var(--red);border-radius:10px;
+    pointer-events:none;z-index:3;
+  }
+  .shot .pin{
+    position:absolute;display:flex;align-items:center;gap:6px;
+    z-index:4;pointer-events:none;
+  }
+  .shot .pin b{
+    width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;
+    display:grid;place-items:center;font-size:12.3px;font-weight:800;
+    box-shadow:0 2px 6px rgba(201,42,42,.4);flex:0 0 auto;
+  }
+  .shot .pin span{
+    background:#fff;color:var(--red);border:1px solid var(--red);border-radius:4px;
+    padding:1px 6px;font-size:11.2px;white-space:nowrap;
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .shot .pin.col{flex-direction:column;align-items:flex-start;gap:4px;}
+
+  /* ---------- CTO dashboard ---------- */
+  .cto-grid{
+    display:grid;grid-template-columns:.9fr 1.2fr .9fr;gap:18px;margin-top:30px;
+  }
+  .cto-panel{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px;box-shadow:var(--shadow-soft);
+  }
+  .cto-panel h3{font-size:17.9px;margin:0 0 12px;letter-spacing:-.01em;}
+  .cto-panel ul{margin:0;padding:0;list-style:none;}
+  .cto-panel li{
+    font-size:14px;color:var(--muted);padding:6px 0;border-top:1px dashed var(--line-2);
+    display:flex;gap:8px;line-height:1.5;
+  }
+  .cto-panel li:before{
+    content:"";width:5px;height:5px;border-radius:50%;background:var(--orange);
+    margin-top:7px;flex:0 0 auto;
+  }
+  .bar-row{
+    display:grid;grid-template-columns:78px 1fr 38px;gap:8px;align-items:center;
+    margin-bottom:10px;font-size:12.3px;color:var(--ink-2);
+  }
+  .bar{height:8px;background:var(--paper-2);border-radius:99px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--orange);border-radius:99px;}
+  .bar-row b{
+    text-align:right;font-size:11.8px;color:var(--orange-deep);
+    font-variant-numeric:tabular-nums;
+  }
+  .cto-note{font-size:11.8px;color:var(--muted);margin:10px 0 0;line-height:1.5;}
+  @media (max-width:1100px){
+    .cto-grid{grid-template-columns:1fr;}
+  }
+
+  /* ---------- expert kit page ---------- */
+  .kit-grid{
+    display:grid;grid-template-columns:1.05fr .95fr;
+    gap:clamp(24px,4vw,48px);align-items:start;margin-top:28px;
+  }
+  .kit-steps{display:flex;flex-direction:column;gap:14px;}
+  .kit-step{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;box-shadow:var(--shadow-soft);
+  }
+  .kit-num{font-size:12px;font-weight:800;color:var(--orange-deep);letter-spacing:.1em;padding-top:2px;}
+  .kit-step h3{font-size:16px;margin:0 0 4px;}
+  .kit-step p{font-size:13px;color:var(--muted);line-height:1.55;margin:0;}
+  .mini-chat{margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+  .mini-bubble{font-size:12px;line-height:1.5;padding:7px 10px;border-radius:9px;max-width:92%;}
+  .mini-bubble.user{background:var(--paper-2);color:var(--ink-2);align-self:flex-end;}
+  .mini-bubble.brain{background:#1F1D1A;color:#F6F1E7;align-self:flex-start;}
+  .kit-contents{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);
+  }
+  .kit-content-label{
+    font-size:10.6px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--orange-deep);font-weight:800;margin-right:4px;
+  }
+  .kit-contents span:not(.kit-content-label){
+    font-size:12.3px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:6px 11px;background:var(--card);
+  }
+  .kit-contents b{color:var(--ink-2);font-weight:700;margin-right:4px;}
+  @media (max-width:1100px){
+    .kit-grid{grid-template-columns:1fr;}
+  }
+
+  /* ---------- learner journey page ---------- */
+  .journey-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    gap:16px;margin-top:28px;align-items:start;
+  }
+  .journey-col{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;box-shadow:var(--shadow-soft);
+  }
+  .journey-col h3{font-size:16px;margin:0 0 12px;letter-spacing:-.01em;}
+  .hook{
+    display:flex;flex-direction:column;gap:3px;padding:9px 0;
+    border-top:1px dashed var(--line-2);
+  }
+  .hook:first-of-type{border-top:0;padding-top:0;}
+  .hook b{font-size:14px;color:var(--orange-deep);}
+  .hook span{font-size:12.3px;color:var(--muted);line-height:1.5;}
+  .hook-note{
+    font-size:11px;color:var(--muted);border-top:1px dashed var(--line-2);
+    padding-top:9px;margin:9px 0 0;line-height:1.5;
+  }
+  .step-line,.grad-step{
+    display:flex;gap:9px;align-items:flex-start;padding:8px 0;
+    border-top:1px dashed var(--line-2);
+  }
+  .step-line:first-of-type,.grad-step:first-of-type{border-top:0;padding-top:0;}
+  .step-line > i,.grad-step > i{
+    width:20px;height:20px;border-radius:50%;background:var(--orange-soft);
+    color:var(--orange-deep);display:grid;place-items:center;
+    font-size:9.5px;font-weight:800;font-style:normal;flex:0 0 auto;margin-top:1px;
+  }
+  .step-line > div,.grad-step > div{display:flex;flex-direction:column;gap:2px;}
+  .step-line b,.grad-step b{font-size:13px;color:var(--ink-2);}
+  .step-line span,.grad-step span{font-size:12px;color:var(--muted);line-height:1.5;}
+  @media (max-width:1100px){
+    .journey-grid{grid-template-columns:1fr;}
+  }
+
+  /* ---------- personal gain page ---------- */
+  .gain-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px;
+  }
+  .gain{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;box-shadow:var(--shadow-soft);
+  }
+  .gain-tag{
+    display:inline-block;font-size:10.6px;letter-spacing:.12em;
+    color:var(--orange-deep);font-weight:800;margin-bottom:8px;
+  }
+  .gain h3{font-size:15.5px;margin:0 0 6px;line-height:1.35;}
+  .gain p{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0;}
+  .gain-table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px;}
+  .gain-table th{
+    text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  .gain-table td{
+    padding:9px 10px;border-bottom:1px solid var(--line-2);
+    color:var(--ink-2);line-height:1.5;
+  }
+  .gain-table tr:nth-child(even) td{background:rgba(255,253,248,.55);}
+  .gain-table td:first-child{font-weight:700;color:var(--ink);}
+  .gain-note{font-size:11px;color:var(--muted);margin:10px 0 0;}
+
+  /* ---------- graduation page ---------- */
+  .grad-flow{
+    display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;
+    gap:10px;margin-top:30px;align-items:stretch;
+  }
+  .grad-card{
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);
+    border-radius:16px;padding:18px;
+  }
+  .grad-num{
+    display:inline-block;font-size:10.6px;letter-spacing:.12em;
+    color:#F08C4A;font-weight:800;margin-bottom:8px;
+  }
+  .grad-card h3{font-size:17px;margin:0 0 6px;color:#F6F1E7;}
+  .grad-card p{font-size:13px;color:rgba(246,241,231,.62);line-height:1.55;margin:0;}
+  .grad-arrow{
+    display:grid;place-items:center;color:#F08C4A;
+    font-size:20px;font-weight:700;
+  }
+  .grad-standard{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1);
+  }
+  .grad-standard-label{
+    font-size:10.6px;letter-spacing:.12em;text-transform:uppercase;
+    color:#F08C4A;font-weight:800;margin-right:4px;
+  }
+  .grad-standard span:not(.grad-standard-label){
+    font-size:12.3px;color:rgba(246,241,231,.7);
+    border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 11px;
+  }
+  .slide.dark .closing-line{color:#F6F1E7;}
+  .journey-grid.two-col{grid-template-columns:1fr 1fr;}
+  @media (max-width:1100px){
+    .gain-grid{grid-template-columns:1fr;}
+    .grad-flow{grid-template-columns:1fr 1fr;}
+    .grad-arrow{display:none;}
+    .journey-grid.two-col{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    .grad-flow{grid-template-columns:1fr;}
+  }
+
+  /* ---------- platform table ---------- */
+  .platform-wrap{
+    margin-top:24px;border:1px solid var(--line);border-radius:16px;
+    overflow:hidden;background:var(--card);box-shadow:var(--shadow-soft);
+  }
+  .platform-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .platform-table th{
+    text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;padding:11px 14px;
+    background:var(--paper-2);border-bottom:1px solid var(--line);
+  }
+  .platform-table td{
+    padding:11px 14px;border-bottom:1px solid var(--line-2);
+    color:var(--ink-2);line-height:1.45;
+  }
+  .platform-table tr:last-child td{border-bottom:0;}
+  .platform-table tr.hl td{background:#FFF7F0;}
+  .platform-table tr.hl td:first-child{font-weight:700;color:var(--ink);}
+  .platform-table td span{
+    display:inline-block;margin-left:6px;font-size:10px;color:var(--orange-deep);
+    border:1px solid #E9C4AE;background:var(--orange-soft);border-radius:4px;
+    padding:1px 5px;font-weight:700;letter-spacing:.04em;
+  }
+  .platform-note{font-size:11.5px;color:var(--muted);margin:10px 0 0;line-height:1.5;}
+  @media (max-width:720px){
+    .platform-table{font-size:11.5px;}
+    .platform-table th,.platform-table td{padding:8px 7px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="mark">AI</span>
+    <span>AI 小白外挂大脑 · ai-sidecar</span>
+    <span class="meta">开源演示 · 以千问办公为例</span>
+  </div>
+  <div class="counter" id="counter">01 / 15</div>
+</div>
+
+<nav class="dots" aria-label="页面导航">
+  <button aria-label="封面"></button>
+  <button aria-label="第一性原理"></button>
+  <button aria-label="方案"></button>
+  <button aria-label="平台适配"></button>
+  <button aria-label="专家套件"></button>
+  <button aria-label="写指令"></button>
+  <button aria-label="沉淀技能"></button>
+  <button aria-label="连接器"></button>
+  <button aria-label="定时任务"></button>
+  <button aria-label="学习路径"></button>
+  <button aria-label="个人收益"></button>
+  <button aria-label="数据与进化"></button>
+  <button aria-label="管理端"></button>
+  <button aria-label="边界"></button>
+  <button aria-label="毕业路径"></button>
+</nav>
+
+<!-- ============ 01 封面 ============ -->
+<section class="slide dark hero">
+  <div class="slide-inner">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker"><i></i>AI Agent 落地 · 带练模式</p>
+        <h1>小白<br><span>外挂大脑</span></h1>
+        <p class="mission">提升企业 AI 项目成功率 · 从提高小白使用率开始</p>
+        <p class="thesis serif">课程是地图，<em>外挂大脑</em>是导航。</p>
+        <p class="lede">不先教四个功能，先带小白把一件事做完。每一步只告诉你：点哪里、输入什么、看到什么算成功。</p>
+        <p class="hint">按 <b>→</b> / <b>↓</b> 翻页 · 共 15 页</p>
+      </div>
+      <div class="hero-visual">
+        <div class="char-card user-card">
+          <div class="char-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="12" cy="8" r="3.6"></circle>
+              <path d="M5 20c.6-3.6 3.4-5.4 7-5.4s6.4 1.8 7 5.4"></path>
+            </svg>
+          </div>
+          <div>
+            <b>小白</b>
+            <span>没接触过千问办公 · 不知道从哪下手</span>
+          </div>
+        </div>
+        <div class="char-link">
+          <span class="line"></span>
+          <span>问目标</span>
+          <span class="arrow">→</span>
+          <span>给下一步</span>
+          <span class="arrow">→</span>
+          <span>确认结果</span>
+        </div>
+        <div class="char-card brain-card">
+          <div class="char-avatar brain">AI</div>
+          <div>
+            <b>外挂大脑</b>
+            <span>示例：千问办公 · 图文步骤卡 · 随时可撤</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <span>庞恩浩 · ai-sidecar</span>
+      <span>2026-12-11 · 开源演示，界面为示意</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 第一性原理 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">第一性原理</p>
+    <h2 class="h2">企业 AI 化转型成功率之一，是卡在小白的日常使用</h2>
+    <p class="lede">AI 时代，能让 AI 做的事，人不要重复做。项目要提成功率，先把小白的使用率提上来。</p>
+    <div class="chain">
+      <div class="chain-item">
+        <span class="chain-num">01</span>
+        <h3>企业 AI 项目成功率</h3>
+        <p>交付验收只是开始。一线用不起来，项目就停在 PPT 里。</p>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-item">
+        <span class="chain-num">02</span>
+        <h3>小白的使用率</h3>
+        <p>一线员工不点、不问、不用，场景和数据都不会动。</p>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-item">
+        <span class="chain-num">03</span>
+        <h3>一次性培训不够</h3>
+        <p>课上听懂，回去不会点；讲师不可能长期守在旁边。</p>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-item">
+        <span class="chain-num">04</span>
+        <h3>长期外挂大脑</h3>
+        <p>一边用一边学，卡住就问，问完就会；产品更新，它跟着更新。</p>
+      </div>
+    </div>
+    <div class="evidence-strip">
+      <div><b>20 人 / 500+ 单</b><span>技术服务团队 vs 电销客户，一对一带教带不过来</span></div>
+      <div><b>40 分钟 / 天</b><span>一个运营看数据、拉表、发群的重复时间（示意）</span></div>
+      <div><b>听完 ≠ 会做</b><span>课讲得清楚，回去还是不知道先点哪</span></div>
+    </div>
+    <p class="closing-line">培训负责讲清楚，外挂大脑负责陪你做到。</p>
+  </div>
+</section>
+
+<!-- ============ 03 方案 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">方案</p>
+    <h2 class="h2">课程是地图，外挂大脑是导航</h2>
+    <p class="lede">所以，课程之外，再给你一个长期在手的导航。地图告诉你有哪些路，导航告诉你下一步往哪拐、点哪个按钮。</p>
+    <div class="concept-grid">
+      <div class="concept-card">
+        <span class="tag"><i></i>地图 · 课程</span>
+        <h3>讲清四个模块</h3>
+        <p>写指令、沉淀技能、接工具、定时任务。建立全局认知，一次覆盖所有人。</p>
+        <ul>
+          <li><b>作用</b>让小白知道「有哪些能力」</li>
+          <li><b>形式</b>Workshop、通识课、标准母课</li>
+          <li><b>缺口</b>课后缺少抓手，回去还是不会点</li>
+        </ul>
+      </div>
+      <div class="concept-card nav">
+        <span class="tag"><i></i>导航 · 外挂大脑</span>
+        <h3>带你走完每一步</h3>
+        <p>小白说想做什么，大脑给一张图文步骤卡：点哪里、输入什么、看到什么算成功。</p>
+        <ul>
+          <li><b>作用</b>让小白「现在就能做到」</li>
+          <li><b>形式</b>对话 + 步骤卡 + 红框标注</li>
+          <li><b>优势</b>长期在手；边用边学，学会就撤</li>
+        </ul>
+      </div>
+    </div>
+    <div class="loop">
+      <span>小白说目标</span><i>→</i>
+      <span>大脑给步骤卡</span><i>→</i>
+      <span>小白照着点</span><i>→</i>
+      <span>大脑确认结果</span><i>→</i>
+      <span>下一步</span>
+    </div>
+    <p class="ease-line">以千问办公为例：技能、连接器、定时任务、自动化都做成了产品按钮；小白不用写代码，点着就能用。</p>
+  </div>
+</section>
+
+
+<!-- ============ 04 平台适配 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">平台适配 · 一套方法</p>
+    <h2 class="h2">不用换方法，换的是入口名字</h2>
+    <p class="lede">同一套带练方法，在千问办公叫专家套件，在豆包叫智能体，在 WorkBuddy 叫工作台 Agent。四层结构不变。</p>
+    <div class="platform-wrap">
+      <table class="platform-table">
+        <thead>
+          <tr><th>产品</th><th>教练容器</th><th>可复用技能</th><th>接工具</th><th>定时 / 自动</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td>千问办公 <span>本文示例</span></td><td>专家套件</td><td>技能</td><td>连接器</td><td>定时任务、自动任务</td></tr>
+          <tr><td>豆包工作</td><td>智能体、工作伙伴</td><td>技能</td><td>连接器</td><td>定时任务</td></tr>
+          <tr><td>腾讯 WorkBuddy</td><td>工作台 Agent</td><td>Skills</td><td>MCP</td><td>定时任务、自动化</td></tr>
+          <tr><td>扣子 Coze / Dify</td><td>Bot / Agent 应用</td><td>工作流、插件</td><td>插件、API</td><td>触发器、API 调度</td></tr>
+          <tr><td>飞书 aily</td><td>智能伙伴</td><td>技能</td><td>连接器、MCP</td><td>定时触发</td></tr>
+          <tr><td>ChatGPT / Claude</td><td>GPTs / Projects</td><td>Skills、项目说明</td><td>Connectors、MCP</td><td>视版本</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="platform-note">核对到 2026-12-11 的公开文档；入口会随版本变化，以各产品实际界面为准。没核对到的能力不写，不代表没有。</p>
+    <p class="closing-line">方法是一套，入口是很多套；教小白时，只说他眼前那一个。</p>
+  </div>
+</section>
+
+<!-- ============ 05 专家套件 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">使用方式 · 专家套件</p>
+    <h2 class="h2">先挂教练，再开口问</h2>
+    <p class="lede">这套技能、连接器、资料和提示词，打包成一个专家套件（别的产品叫智能体、项目或自定义 GPT）。你挂上它，用自己的话问，套件负责把问题翻译成下一步。</p>
+    <div class="kit-grid">
+      <div class="kit-shot">
+        <div class="shot">
+          <img src="images/expert-kit.png" alt="千问办公输入框：专家套件入口">
+          <div class="pin" style="left:9.5%;top:52%;"><b>1</b></div>
+        </div>
+        <p class="mock-note">截图来自千问办公企业版；当前账号暂无已发布套件，实际以企业空间为准</p>
+      </div>
+      <div class="kit-steps">
+        <div class="kit-step">
+          <span class="kit-num">01</span>
+          <div>
+            <h3>挂上教练</h3>
+            <p>输入框「+」→ 专家套件 →「外挂大脑」。理想状态是首页固定入口，一键挂上，不让你进市场找。</p>
+          </div>
+        </div>
+        <div class="kit-step">
+          <span class="kit-num">02</span>
+          <div>
+            <h3>开口问</h3>
+            <div class="mini-chat">
+              <div class="mini-bubble user">我想每天早上看店铺数据，怎么弄？</div>
+              <div class="mini-bubble brain">你想做的是店铺经营早报，对吧？先做第一步。</div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-step">
+          <span class="kit-num">03</span>
+          <div>
+            <h3>跟着做</h3>
+            <p>大脑给一张步骤卡：点哪里、输入什么、看到什么算成功。做完回来说一声，再给下一步。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kit-contents">
+      <span class="kit-content-label">套件里装什么</span>
+      <span><b>技能</b>四张步骤卡</span>
+      <span><b>连接器</b>淘宝天猫 / 钉钉</span>
+      <span><b>资料</b>官方 / 社区 / 企业</span>
+      <span><b>提示词</b>先问目标，一次一步</span>
+    </div>
+    <p class="closing-line">你不用理解「专家套件」这个词，只要知道有个教练在旁边。</p>
+  </div>
+</section>
+
+<!-- ============ 06 写指令 ============ -->
+<section class="slide step-slide">
+  <div class="slide-inner">
+    <div class="step-head">
+      <div class="step-num">01</div>
+      <div>
+        <p class="eyebrow">写指令 · 一句话就能跑</p>
+        <h2>「我不会写指令」</h2>
+      </div>
+    </div>
+    <div class="step-grid">
+      <div class="dialogue">
+        <div class="bubble user"><span class="who">小白</span>我想每天早上自动看店铺数据，可我不会写指令。</div>
+        <div class="bubble brain"><span class="who">千问大脑</span>不用写作文。填四个空：目标、材料、要求、输出。先把这句话粘进去。</div>
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <span>可复制指令</span>
+            <button class="copy-btn" data-copy="你是我的店铺运营助理。请读取淘宝天猫商家端昨天的数据，输出一张经营诊断表：列包括访客数、支付金额、支付转化率、退款率、客单价、TOP5 商品；每项给出同比和环比；支付转化率环比下降超过 20%、退款率超过 5%、支付金额环比下降超过 15% 的，标为异常并给一条建议；输出 Markdown 表格。">复制</button>
+          </div>
+          <pre>你是我的店铺运营助理。请读取淘宝天猫商家端昨天的数据，输出一张经营诊断表：列包括访客数、支付金额、支付转化率、退款率、客单价、TOP5 商品；每项给出同比和环比；支付转化率环比下降超过 20%、退款率超过 5%、支付金额环比下降超过 15% 的，标为异常并给一条建议；输出 Markdown 表格。</pre>
+        </div>
+        <div class="note-box success"><b>看到什么算成功</b>出现一张表：6 个指标带同比环比，异常项有标记，表下有一条建议。</div>
+        <div class="note-box trouble"><b>卡住了</b>没数据 → 检查连接器授权；格式不对 → 在指令里补「输出 Markdown 表格」。</div>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot">
+          <img src="images/home.png" alt="千问办公首页：在输入框描述任务">
+          <div class="box" style="left:29.5%;top:39.5%;width:68.5%;height:16.5%;"></div>
+          <div class="pin col" style="left:68%;top:36.5%;"><b>1</b><span>点这里输入，写完点发送</span></div>
+        </div>
+        <p class="mock-note">截图来自千问办公通识课课件，界面以实际版本为准</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 沉淀技能 ============ -->
+<section class="slide step-slide">
+  <div class="slide-inner">
+    <div class="step-head">
+      <div class="step-num">02</div>
+      <div>
+        <p class="eyebrow">沉淀技能 · 点一下就能存</p>
+        <h2>「下次还要重新写一遍吗？」</h2>
+      </div>
+    </div>
+    <div class="step-grid">
+      <div class="dialogue">
+        <div class="bubble user"><span class="who">小白</span>这张表做得挺好，但我明天还得重新说一遍吗？</div>
+        <div class="bubble brain"><span class="who">千问大脑</span>不用。点对话右上角的「存为技能」，起名「店铺经营早报」；下次一句话调用。</div>
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <span>可复制指令</span>
+            <button class="copy-btn" data-copy="/create-skill 将上面这套「读取昨日经营数据、输出诊断表」的做法封装为技能，名为「店铺经营早报」。固定指标口径：访客数、支付金额、支付转化率、退款率、客单价、TOP5 商品；固定输出格式：Markdown 表格 + 异常项 + 一条建议；数据缺失时如实说明，不编造。">复制</button>
+          </div>
+          <pre>/create-skill 将上面这套「读取昨日经营数据、输出诊断表」的做法封装为技能，名为「店铺经营早报」。固定指标口径：访客数、支付金额、支付转化率、退款率、客单价、TOP5 商品；固定输出格式：Markdown 表格 + 异常项 + 一条建议；数据缺失时如实说明，不编造。</pre>
+        </div>
+        <div class="note-box success"><b>看到什么算成功</b>技能列表出现「店铺经营早报」。换一天数据，仍按同一口径输出；同事安装后也能独立调用。</div>
+        <div class="note-box trouble"><b>卡住了</b>技能名重复 → 换名；描述不清 → 在技能里补触发条件和输出格式。</div>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot">
+          <img src="images/skills.png" alt="千问办公技能市场">
+          <div class="box" style="left:39.5%;top:8.5%;width:5.5%;height:4.8%;"></div>
+          <div class="pin col" style="left:37%;top:13.5%;"><b>1</b><span>技能入口</span></div>
+          <div class="pin" style="left:55%;top:22.5%;"><b>2</b><span>存好的技能会出现在这里</span></div>
+        </div>
+        <p class="mock-note">截图来自千问办公通识课课件，界面以实际版本为准</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 连接器 ============ -->
+<section class="slide step-slide">
+  <div class="slide-inner">
+    <div class="step-head">
+      <div class="step-num">03</div>
+      <div>
+        <p class="eyebrow">接工具 · 授权一次就通</p>
+        <h2>「它怎么拿到店铺数据、怎么发到群里？」</h2>
+      </div>
+    </div>
+    <div class="step-grid">
+      <div class="dialogue">
+        <div class="bubble user"><span class="who">小白</span>表是生成了，可数据从哪来？做完怎么发到运营群？</div>
+        <div class="bubble brain"><span class="who">千问大脑</span>先授权淘宝天猫商家端，再授权钉钉。点「扩展 → 连接器」，两个都点授权，然后跑一句小任务验证。</div>
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <span>验证指令</span>
+            <button class="copy-btn" data-copy="读取淘宝天猫商家端昨天的支付金额和访客数，输出一行结果，并说明数据来自哪个授权店铺。">复制</button>
+          </div>
+          <pre>读取淘宝天猫商家端昨天的支付金额和访客数，输出一行结果，并说明数据来自哪个授权店铺。</pre>
+        </div>
+        <div class="note-box success"><b>看到什么算成功</b>对话里能查到真实指标；钉钉群收到一条测试消息；返回结果可核对。</div>
+        <div class="note-box trouble"><b>卡住了</b>授权失败 → 用店铺管理员账号；群没收到 → 检查群机器人权限和推送对象。</div>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot">
+          <img src="images/connectors.png" alt="千问办公连接器市场">
+          <div class="pin col" style="left:24%;top:24%;"><b>1</b><span>在「市场」搜淘宝天猫商家端</span></div>
+          <div class="pin" style="left:25.5%;top:37.5%;"><b>2</b><span>点配置，授权钉钉</span></div>
+        </div>
+        <p class="mock-note">截图来自千问办公通识课课件；淘宝天猫商家端在电商版连接器里，界面以实际版本为准</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 定时任务 ============ -->
+<section class="slide step-slide">
+  <div class="slide-inner">
+    <div class="step-head">
+      <div class="step-num">04</div>
+      <div>
+        <p class="eyebrow">定时任务 · 设一次就自动跑</p>
+        <h2>「每天都要我手动点吗？」</h2>
+      </div>
+    </div>
+    <div class="step-grid">
+      <div class="dialogue">
+        <div class="bubble user"><span class="who">小白</span>这套东西挺好，可我每天早上还是得自己点一遍？</div>
+        <div class="bubble brain"><span class="who">千问大脑</span>不用。设一个每天 09:00 的定时任务，跑完自动推到运营群。失败时先在群里提示你，不发空表。</div>
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <span>可复制指令</span>
+            <button class="copy-btn" data-copy="创建一个定时任务：每天 09:00 执行「店铺经营早报」技能，把结果推送到钉钉群「运营群」；如果数据读取失败，先在群里提示我，不要发空表。">复制</button>
+          </div>
+          <pre>创建一个定时任务：每天 09:00 执行「店铺经营早报」技能，把结果推送到钉钉群「运营群」；如果数据读取失败，先在群里提示我，不要发空表。</pre>
+        </div>
+        <div class="note-box success"><b>看到什么算成功</b>任务列表出现「店铺经营早报」，下一次运行时间显示明天 09:00，状态为运行中。</div>
+        <div class="note-box trouble"><b>卡住了</b>没按点跑 → 检查任务启停和时区；群选错 → 重新选择推送对象。</div>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot">
+          <img src="images/tasks.png" alt="千问办公自动任务页面">
+          <div class="box" style="left:5.5%;top:17%;width:7.5%;height:5.2%;"></div>
+          <div class="pin col" style="left:5%;top:17%;"><b>1</b><span>自动任务</span></div>
+          <div class="pin col" style="left:75%;top:12.5%;"><b>2</b><span>点这里创建</span></div>
+          <div class="box" style="left:27.5%;top:48%;width:35%;height:14%;"></div>
+          <div class="pin" style="left:63.5%;top:46.5%;"><b>3</b><span>任务会出现在这里</span></div>
+        </div>
+        <p class="mock-note">截图来自千问办公通识课课件；截图里的任务名是课件示例，实际换成「店铺经营早报」，界面以实际版本为准</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 上手路径 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">上手路径 · 先让你想用</p>
+    <h2 class="h2">先让你想用</h2>
+    <p class="lede">你不会因为公司买了就用。先给你三个理由，再让你第一次就尝到甜头。</p>
+    <div class="journey-grid two-col">
+      <div class="journey-col">
+        <h3>三个钩子</h3>
+        <div class="hook"><b>有用</b><span>第一次不讲课，3 分钟帮你搞定今天的一件事，结果看得见。</span></div>
+        <div class="hook"><b>有意思</b><span>步骤卡做成闯关：进度、徽章、排行榜；像游戏，不像说明书。</span></div>
+        <div class="hook"><b>重要</b><span>和考核、认证、岗位成长挂钩；学会能被看见，不学会有差距。</span></div>
+        <p class="hook-note">有用让你开始，有意思让你坚持，重要让你不放弃。</p>
+      </div>
+      <div class="journey-col">
+        <h3>怎么让你知道</h3>
+        <div class="step-line"><i>1</i><div><b>入口</b><span>首页卡片，或输入框旁「带练」按钮。</span></div></div>
+        <div class="step-line"><i>2</i><div><b>第一件事</b><span>不先上课，先帮你 3 分钟出结果。</span></div></div>
+        <div class="step-line"><i>3</i><div><b>反馈</b><span>进度、徽章、排行榜，像游戏。</span></div></div>
+        <div class="step-line"><i>4</i><div><b>传播</b><span>群里晒结果，主管表扬，认证挂钩。</span></div></div>
+      </div>
+    </div>
+    <p class="closing-line">先让你尝到甜头，再让你自己走。</p>
+  </div>
+</section>
+
+<!-- ============ 11 个人收益 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">个人收益 · 掌握之后</p>
+    <h2 class="h2">学会之后，你的工作会变成什么样</h2>
+    <p class="lede">机械活、资料活、初稿活交给 AI；判断、方向、更重要的事留给自己。时间、质量、成长，三笔账都算得过来。</p>
+    <div class="gain-grid">
+      <div class="gain">
+        <span class="gain-tag">时间账</span>
+        <h3>每天多出半小时到一小时</h3>
+        <p>上下架、改价、日报、纪要这类机械活先交给 AI；每天多出半小时到一小时，一周多出半天。</p>
+      </div>
+      <div class="gain">
+        <span class="gain-tag">质量账</span>
+        <h3>漏项少、口径统一、异常更早发现</h3>
+        <p>固定模板和校验规则；错漏和返工少一点，输出更稳定。</p>
+      </div>
+      <div class="gain">
+        <span class="gain-tag">成长账</span>
+        <h3>从自己干，到指挥 AI 干</h3>
+        <p>能接没做过的任务；考核和认证加分；时间留给判断、沟通和方向。</p>
+      </div>
+    </div>
+    <table class="gain-table">
+      <thead><tr><th>场景</th><th>掌握前</th><th>掌握后</th></tr></thead>
+      <tbody>
+        <tr><td>日报 / 周报</td><td>40 分钟，手动拉表</td><td>5 分钟，自动出表</td></tr>
+        <tr><td>商品上下架 / 改价</td><td>30 分钟，逐个点</td><td>3 分钟，批量跑</td></tr>
+        <tr><td>市场数据 / 行业分析</td><td>2 小时，手动找资料</td><td>20 分钟，自动汇总</td></tr>
+        <tr><td>竞店 / 竞品分析</td><td>半天，逐个看</td><td>30 分钟，自动对比</td></tr>
+        <tr><td>会议纪要</td><td>60 分钟，靠回忆整理</td><td>10 分钟，自动出待办</td></tr>
+        <tr><td>数据核对</td><td>容易漏项，靠人盯</td><td>自动校验，异常标红</td></tr>
+        <tr><td>工作范围</td><td>只会自己做过的</td><td>能指挥 AI 做没做过的</td></tr>
+      </tbody>
+    </table>
+    <p class="gain-note">数字为示意，按客户实际任务测算；质量和时间之外，还有一条成长账。</p>
+    <p class="closing-line">把机械活、资料活交给 AI，把时间留给思考、方向和更重要的事。</p>
+  </div>
+</section>
+
+<!-- ============ 12 数据与进化 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">大脑的数据与进化</p>
+    <h2 class="h2">它吃什么，怎么进化</h2>
+    <p class="lede">外挂大脑是一套会进化的答案。四条水源进来，验证后入库，过期就下线。</p>
+    <div class="source-grid">
+      <div class="source">
+        <span class="source-tag">01 · 官方</span>
+        <h3>官方文档</h3>
+        <p>产品手册、更新日志、最佳实践。标准答案的骨架，跟着版本走。</p>
+      </div>
+      <div class="source">
+        <span class="source-tag">02 · 社区</span>
+        <h3>社区实战</h3>
+        <p>帖子、群聊、伙伴的实战技巧。先实测，再入库；没验证的不上台。</p>
+      </div>
+      <div class="source">
+        <span class="source-tag">03 · 企业</span>
+        <h3>企业数据库</h3>
+        <p>客户自己的 SOP、业务数据、权限范围。按角色授权，答企业自己的问题。</p>
+      </div>
+      <div class="source">
+        <span class="source-tag">04 · 使用</span>
+        <h3>使用中的问题</h3>
+        <p>卡点、求助类型、放弃点。匿名回流，告诉大脑哪张卡该改。</p>
+      </div>
+    </div>
+    <div class="evolve">
+      <div class="evolve-title">进化循环</div>
+      <div class="evolve-flow">
+        <span>自动采集</span><i>→</i>
+        <span>验证</span><i>→</i>
+        <span>入库</span><i>→</i>
+        <span>使用</span><i>→</i>
+        <span>回收问题</span><i>→</i>
+        <span>更新 / 下线</span>
+      </div>
+      <p class="evolve-note">每条卡片带来源、验证人、版本号和有效期。产品改版，旧卡自动下线；社区新招，实测通过才上架。</p>
+    </div>
+    <div class="auto-strip">
+      <span class="auto-label">用 Agent 自己维护自己（以千问办公为例）</span>
+      <span><b>连接器</b>拉官方文档、社区帖子、企业数据</span>
+      <span><b>定时任务</b>每周自动跑一次更新</span>
+      <span><b>自动化</b>触发审核、发布、下线</span>
+      <span><b>人</b>只做验证和判断</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 管理端 ============ -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">管理端 · 从个体困难到组织培训</p>
+    <h2 class="h2">小白卡在哪，培训就补哪</h2>
+    <p class="lede">外挂大脑不只帮小白当下这一步，还把「卡在哪」沉淀成企业可用的培训数据。CTO 看到的是一张能力缺口地图：哪些步骤卡住了、哪些岗位需要补课。</p>
+    <div class="cto-grid">
+      <div class="cto-panel">
+        <h3>采集什么</h3>
+        <ul>
+          <li>步骤卡停留时长、卡住次数</li>
+          <li>求助类型、放弃点、重复问题</li>
+          <li>任务完成率、人均完成步数</li>
+        </ul>
+      </div>
+      <div class="cto-panel">
+        <h3>CTO 看到什么</h3>
+        <div class="bar-chart">
+          <div class="bar-row"><span>连接器授权</span><div class="bar"><i style="width:38%"></i></div><b>38%</b></div>
+          <div class="bar-row"><span>写指令</span><div class="bar"><i style="width:27%"></i></div><b>27%</b></div>
+          <div class="bar-row"><span>定时任务</span><div class="bar"><i style="width:21%"></i></div><b>21%</b></div>
+          <div class="bar-row"><span>技能命名</span><div class="bar"><i style="width:14%"></i></div><b>14%</b></div>
+        </div>
+        <p class="cto-note">按部门、岗位、场景拆开看，找到最该补的一课。只看卡点，不看聊天内容；匿名聚合。数据为演示示意。</p>
+      </div>
+      <div class="cto-panel">
+        <h3>怎么用</h3>
+        <ul>
+          <li>生成个性化培训清单</li>
+          <li>把高频卡点做成内部课程</li>
+          <li>反哺步骤卡和产品建议</li>
+          <li>实施与陪跑按数据排优先级</li>
+        </ul>
+      </div>
+    </div>
+    <p class="closing-line">个体的一次卡住，变成组织的一次改进。</p>
+  </div>
+</section>
+
+<!-- ============ 14 边界 ============ -->
+<section class="slide dark">
+  <div class="slide-inner">
+    <p class="eyebrow">边界</p>
+    <h2 class="h2" style="color:#F6F1E7;">导航好用，但要装刹车</h2>
+    <p class="lede">三件事必须在设计时就想到，否则小白会被带沟里。</p>
+    <div class="bound-grid">
+      <div class="bound">
+        <div class="icon">↻</div>
+        <h3>截图会过期</h3>
+        <p>产品一改版，红框就对不上。卡片标版本号，演示前用当前企业版重截；过期卡片自动下线。</p>
+      </div>
+      <div class="bound">
+        <div class="icon">↗</div>
+        <h3>小白会依赖</h3>
+        <p>毕业机制：每张卡配小课和实操考核，通过就退出；最后一页展开。</p>
+      </div>
+      <div class="bound">
+        <div class="icon">⚿</div>
+        <h3>数据要授权</h3>
+        <p>连接器没授权就读不到数据。先让客户管理员开权限；读不到就如实说，不编数据、不发空表。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15 毕业路径 ============ -->
+<section class="slide dark">
+  <div class="slide-inner">
+    <p class="eyebrow">毕业路径 · 最终刹车</p>
+    <h2 class="h2" style="color:#F6F1E7;">毕业，才是最终的刹车</h2>
+    <p class="lede">你学会之后，专家要退出。带做、陪练、考核、毕业，不让你永远靠导航。</p>
+    <div class="grad-flow">
+      <div class="grad-card"><span class="grad-num">01</span><h3>带做</h3><p>专家给步骤卡，你照着做。</p></div>
+      <div class="grad-arrow">→</div>
+      <div class="grad-card"><span class="grad-num">02</span><h3>陪练</h3><p>你自己做，卡住只给提示。</p></div>
+      <div class="grad-arrow">→</div>
+      <div class="grad-card"><span class="grad-num">03</span><h3>考核</h3><p>3 分钟小课 + 5 分钟实操；通过解锁下一关。</p></div>
+      <div class="grad-arrow">→</div>
+      <div class="grad-card"><span class="grad-num">04</span><h3>毕业</h3><p>全部通过，专家退出；能独立做，也能教新人。</p></div>
+    </div>
+    <div class="grad-standard">
+      <span class="grad-standard-label">毕业标准</span>
+      <span>能独立完成同类任务</span>
+      <span>能通过实操考核</span>
+      <span>能教下一个新人</span>
+    </div>
+    <p class="closing-line">专家是桥，过了河就撤；课程和考核藏在每张步骤卡里。</p>
+    <div class="end-mark">
+      <div>
+        <div class="big">庞恩浩 · ai-sidecar</div>
+        <div style="margin-top:6px;">开源项目 · 一套方法，多个 Agent</div>
+      </div>
+      <div style="text-align:right;">2026-12-11<br>界面为示意，以实际版本为准</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dots = Array.from(document.querySelectorAll('.dots button'));
+  const counter = document.getElementById('counter');
+  let current = 0;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function setCurrent(i){
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    counter.textContent = pad(current + 1) + ' / ' + pad(slides.length);
+    dots.forEach((d, j) => d.classList.toggle('active', j === current));
+  }
+  function goTo(i){
+    setCurrent(i);
+    slides[current].scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  dots.forEach((d, i) => d.addEventListener('click', () => goTo(i)));
+
+  document.addEventListener('keydown', (e) => {
+    const nextKeys = ['ArrowDown','ArrowRight','PageDown',' '];
+    const prevKeys = ['ArrowUp','ArrowLeft','PageUp'];
+    if (nextKeys.includes(e.key)) {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (prevKeys.includes(e.key)) {
+      e.preventDefault();
+      goTo(current - 1);
+    }
+  });
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        const i = slides.indexOf(en.target);
+        if (i >= 0) setCurrent(i);
+      }
+    });
+  }, { threshold: 0.5 });
+  slides.forEach(s => io.observe(s));
+  setCurrent(0);
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = btn.getAttribute('data-copy') || '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e2) {}
+        ta.remove();
+      }
+      const old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(() => { btn.textContent = old; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>
